@@ -2,6 +2,8 @@ package parser
 
 import (
 	"testing"
+
+	"github.com/bold-minds/bench/internal/model"
 )
 
 const eachOutput = `goos: linux
@@ -134,6 +136,29 @@ func TestParse_NoBopOutput(t *testing.T) {
 	}
 	if r.AllocsOp != 0 {
 		t.Errorf("expected 0 allocs/op for missing field, got %d", r.AllocsOp)
+	}
+}
+
+// With b.SetBytes and b.ReportMetric, go test prints MB/s and custom
+// metrics between ns/op and B/op (output from go1.26.0).
+func TestParse_ExtraMetricColumns(t *testing.T) {
+	out := "pkg: example.com/m\n" +
+		"BenchmarkCopy-24    \t     100\t        66.07 ns/op\t15498.71 MB/s\t         3.000 widgets/op\t    1024 B/op\t       1 allocs/op\n" +
+		"BenchmarkLogs-24\n" +
+		"    x_test.go:12: a log line\n" +
+		"BenchmarkFail-24 \t--- FAIL: BenchmarkFail-24\n"
+
+	results, err := Parse(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(results) != 1 || len(results[0].Results) != 1 {
+		t.Fatalf("want exactly one result, got %+v", results)
+	}
+	got := results[0].Results[0]
+	want := model.BenchmarkResult{Name: "BenchmarkCopy-24", NsOp: 66.07, BOp: 1024, AllocsOp: 1}
+	if got != want {
+		t.Errorf("got %+v, want %+v", got, want)
 	}
 }
 
