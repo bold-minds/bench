@@ -12,10 +12,10 @@ func TestRun_Integration(t *testing.T) {
 	// Create a minimal Go module with a benchmark
 	root := t.TempDir()
 
-	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte("module testmod\ngo 1.22\n"), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte("module testmod\ngo 1.22\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "x.go"), []byte("package testmod\nfunc Add(a, b int) int { return a + b }\n"), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "x.go"), []byte("package testmod\nfunc Add(a, b int) int { return a + b }\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "x_test.go"), []byte(`package testmod
@@ -27,7 +27,7 @@ func BenchmarkAdd(b *testing.B) {
 		Add(1, 2)
 	}
 }
-`), 0644); err != nil {
+`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -53,10 +53,10 @@ func BenchmarkAdd(b *testing.B) {
 func TestRun_BenchNameFilter(t *testing.T) {
 	root := t.TempDir()
 
-	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte("module testmod\ngo 1.22\n"), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte("module testmod\ngo 1.22\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "x.go"), []byte("package testmod\nfunc Add(a, b int) int { return a + b }\nfunc Sub(a, b int) int { return a - b }\n"), 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, "x.go"), []byte("package testmod\nfunc Add(a, b int) int { return a + b }\nfunc Sub(a, b int) int { return a - b }\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "x_test.go"), []byte(`package testmod
@@ -70,7 +70,7 @@ func BenchmarkAdd(b *testing.B) {
 func BenchmarkSub(b *testing.B) {
 	for i := 0; i < b.N; i++ { Sub(1, 2) }
 }
-`), 0644); err != nil {
+`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 

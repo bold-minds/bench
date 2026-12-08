@@ -30,7 +30,7 @@ func TestLoad_RepoOverridesGlobal(t *testing.T) {
 
 	// Write a repo config that overrides output format
 	repoConfig := []byte("output_format: json\nhistory_cap: 50\n")
-	if err := os.WriteFile(filepath.Join(dir, ".bench.yaml"), repoConfig, 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".bench.yaml"), repoConfig, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -54,13 +54,13 @@ func TestLoad_CustomPathOverridesAll(t *testing.T) {
 	dir := t.TempDir()
 
 	repoConfig := []byte("output_format: json\n")
-	if err := os.WriteFile(filepath.Join(dir, ".bench.yaml"), repoConfig, 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".bench.yaml"), repoConfig, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
 	customPath := filepath.Join(dir, "custom.yaml")
 	customConfig := []byte("output_format: raw\n")
-	if err := os.WriteFile(customPath, customConfig, 0644); err != nil {
+	if err := os.WriteFile(customPath, customConfig, 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -94,7 +94,7 @@ func TestLoad_PackageOverrides(t *testing.T) {
 	dir := t.TempDir()
 
 	cfg := []byte("packages:\n  internal/scope:\n    template: custom.md.tmpl\n")
-	if err := os.WriteFile(filepath.Join(dir, ".bench.yaml"), cfg, 0644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, ".bench.yaml"), cfg, 0o600); err != nil {
 		t.Fatal(err)
 	}
 

@@ -48,12 +48,12 @@ type Target struct {
 
 // Config holds merged configuration from .bench.yaml files.
 type Config struct {
-	BenchmarkFlags  []string                  `yaml:"benchmark_flags"`
-	DateFormat      string                    `yaml:"date_format"`
-	DefaultTemplate string                    `yaml:"default_template"`
-	OutputFormat    string                    `yaml:"output_format"`
-	HistoryCap      int                       `yaml:"history_cap"`
-	Packages        map[string]PackageConfig  `yaml:"packages"`
+	BenchmarkFlags  []string                 `yaml:"benchmark_flags"`
+	DateFormat      string                   `yaml:"date_format"`
+	DefaultTemplate string                   `yaml:"default_template"`
+	OutputFormat    string                   `yaml:"output_format"`
+	HistoryCap      int                      `yaml:"history_cap"`
+	Packages        map[string]PackageConfig `yaml:"packages"`
 }
 
 // PackageConfig holds per-package configuration overrides.
