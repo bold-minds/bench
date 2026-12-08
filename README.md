@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/bold-minds/bench/actions/workflows/test.yaml/badge.svg?branch=main)](https://github.com/bold-minds/bench/actions/workflows/test.yaml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/bold-minds/bench.svg)](https://pkg.go.dev/github.com/bold-minds/bench)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/github/license/bold-minds/bench)](LICENSE)
 
 Keeps per-package benchmark history in git and renders it as markdown; use
 [benchstat](https://pkg.go.dev/golang.org/x/perf/cmd/benchstat) for
