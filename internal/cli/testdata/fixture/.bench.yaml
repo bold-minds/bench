@@ -1,0 +1,6 @@
+# One iteration per benchmark keeps the CLI tests fast; the numbers are
+# not looked at, only that each benchmark was run, parsed and stored.
+benchmark_flags:
+  - "-benchmem"
+  - "-count=1"
+  - "-benchtime=1x"
