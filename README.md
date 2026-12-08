@@ -1,6 +1,7 @@
 # bench
 
 [![tests](https://github.com/bold-minds/bench/actions/workflows/test.yaml/badge.svg?branch=main)](https://github.com/bold-minds/bench/actions/workflows/test.yaml)
+[![coverage](https://img.shields.io/endpoint?url=https://gist.githubusercontent.com/clairevnext/87fb325ee9705dec6c0710549fa4e6aa/raw/coverage.json)](https://github.com/bold-minds/bench/actions/workflows/test.yaml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/bold-minds/bench.svg)](https://pkg.go.dev/github.com/bold-minds/bench)
 [![License: MIT](https://img.shields.io/github/license/bold-minds/bench)](LICENSE)
 
