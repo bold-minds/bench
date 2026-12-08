@@ -155,7 +155,7 @@ func fileContainsBenchmark(path, name string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }() // read-only; a close error can't lose data
 
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {

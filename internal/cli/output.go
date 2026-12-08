@@ -25,15 +25,16 @@ func FormatResults(w io.Writer, results []model.PackageResults, format string) e
 func formatTable(w io.Writer, results []model.PackageResults) error {
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', tabwriter.AlignRight)
 
+	// tabwriter buffers every write; a failure to reach w is returned by Flush.
 	for _, pkg := range results {
 		if pkg.PackagePath != "" {
-			fmt.Fprintf(tw, "\n%s\n", pkg.PackagePath)
+			_, _ = fmt.Fprintf(tw, "\n%s\n", pkg.PackagePath)
 		}
-		fmt.Fprintln(tw, "Benchmark\tns/op\tB/op\tallocs/op\t")
-		fmt.Fprintln(tw, "---------\t-----\t----\t---------\t")
+		_, _ = fmt.Fprintln(tw, "Benchmark\tns/op\tB/op\tallocs/op\t")
+		_, _ = fmt.Fprintln(tw, "---------\t-----\t----\t---------\t")
 
 		for _, r := range pkg.Results {
-			fmt.Fprintf(tw, "%s\t%.2f\t%d\t%d\t\n", r.Name, r.NsOp, r.BOp, r.AllocsOp)
+			_, _ = fmt.Fprintf(tw, "%s\t%.2f\t%d\t%d\t\n", r.Name, r.NsOp, r.BOp, r.AllocsOp)
 		}
 	}
 
