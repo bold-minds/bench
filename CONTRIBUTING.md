@@ -6,7 +6,7 @@ Thank you for your interest in contributing to bench!
 
 ### Prerequisites
 
-- **Go 1.22+**
+- **Go 1.24+**
 - **Git**
 - **golangci-lint** (optional, for linting)
 

@@ -23,7 +23,7 @@ to be committed, so a pull request shows how its benchmarks moved.
 go install github.com/bold-minds/bench/cmd/bench@latest
 ```
 
-Requires Go 1.22 or later. `bench version` prints the installed module
+Requires Go 1.24 or later. `bench version` prints the installed module
 version.
 
 ## Quick start

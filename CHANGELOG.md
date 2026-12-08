@@ -24,8 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - CI is the shared bold-minds workflow: lint (gofmt, go vet, go mod tidy,
-  golangci-lint), tests on Linux, macOS and Windows with Go 1.22 and stable
+  golangci-lint), tests on Linux, macOS and Windows with Go 1.24 and stable
   Go, a coverage floor of 85%, govulncheck, and CodeQL.
+- Minimum Go is now 1.24 (was 1.22). Test binaries built by Go 1.22 abort on
+  current macOS runners, and Windows runs on Go 1.22 found no benchmarks.
 - README: what bench is for and what it is not (use benchstat for A/B
   comparison), real sample output, every command, flag, target and config
   key checked against the code, the template fields, and limitations.
