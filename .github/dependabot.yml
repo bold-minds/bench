@@ -1,6 +1,8 @@
+# Weekly dependency updates. Shared by the bold-minds Go libraries; copy
+# unchanged. Dependabot adds its default labels ("dependencies" plus the
+# ecosystem) and creates them if the repository lacks them.
 version: 2
 updates:
-  # Enable version updates for Go modules
   - package-ecosystem: "gomod"
     directory: "/"
     schedule:
@@ -9,15 +11,9 @@ updates:
       time: "09:00"
       timezone: "America/Los_Angeles"
     open-pull-requests-limit: 5
-    assignees:
-      - "bold-minds"
     commit-message:
       prefix: "deps"
       include: "scope"
-    labels:
-      - "dependencies"
-      - "go"
-    # Group minor and patch updates together
     groups:
       go-dependencies:
         patterns:
@@ -26,7 +22,8 @@ updates:
           - "minor"
           - "patch"
 
-  # Enable security updates for GitHub Actions
+  # Workflows pin actions to commit SHAs; Dependabot updates the SHA and
+  # the version comment next to it together.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -34,12 +31,11 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "America/Los_Angeles"
-    open-pull-requests-limit: 3
-    assignees:
-      - "bold-minds"
+    open-pull-requests-limit: 5
     commit-message:
       prefix: "ci"
       include: "scope"
-    labels:
-      - "dependencies"
-      - "github-actions"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

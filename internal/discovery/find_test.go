@@ -8,46 +8,55 @@ import (
 	"github.com/bold-minds/bench/internal/model"
 )
 
+// writeFile creates path's parent directories and writes content to it,
+// failing the test on any error.
+func writeFile(t *testing.T, path, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func setupTestRepo(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
 
 	// Package with benchmarks
 	pkgA := filepath.Join(root, "internal", "alpha")
-	os.MkdirAll(pkgA, 0755)
-	os.WriteFile(filepath.Join(pkgA, "alpha.go"), []byte("package alpha\n"), 0644)
-	os.WriteFile(filepath.Join(pkgA, "alpha_test.go"), []byte(`package alpha
+	writeFile(t, filepath.Join(pkgA, "alpha.go"), "package alpha\n")
+	writeFile(t, filepath.Join(pkgA, "alpha_test.go"), `package alpha
 
 import "testing"
 
 func BenchmarkAlpha(b *testing.B) {
 	for i := 0; i < b.N; i++ {}
 }
-`), 0644)
+`)
 
 	// Package without benchmarks
 	pkgB := filepath.Join(root, "internal", "beta")
-	os.MkdirAll(pkgB, 0755)
-	os.WriteFile(filepath.Join(pkgB, "beta.go"), []byte("package beta\n"), 0644)
-	os.WriteFile(filepath.Join(pkgB, "beta_test.go"), []byte(`package beta
+	writeFile(t, filepath.Join(pkgB, "beta.go"), "package beta\n")
+	writeFile(t, filepath.Join(pkgB, "beta_test.go"), `package beta
 
 import "testing"
 
 func TestBeta(t *testing.T) {}
-`), 0644)
+`)
 
 	// Nested package with benchmarks
 	pkgC := filepath.Join(root, "internal", "gamma", "deep")
-	os.MkdirAll(pkgC, 0755)
-	os.WriteFile(filepath.Join(pkgC, "deep.go"), []byte("package deep\n"), 0644)
-	os.WriteFile(filepath.Join(pkgC, "bench_test.go"), []byte(`package deep
+	writeFile(t, filepath.Join(pkgC, "deep.go"), "package deep\n")
+	writeFile(t, filepath.Join(pkgC, "bench_test.go"), `package deep
 
 import "testing"
 
 func BenchmarkDeep(b *testing.B) {
 	for i := 0; i < b.N; i++ {}
 }
-`), 0644)
+`)
 
 	return root
 }
@@ -156,12 +165,10 @@ func TestFindPackages_SkipsHiddenAndVendor(t *testing.T) {
 
 	// Create a hidden dir and vendor dir with benchmarks
 	for _, name := range []string{".hidden", "vendor"} {
-		dir := filepath.Join(root, name)
-		os.MkdirAll(dir, 0755)
-		os.WriteFile(filepath.Join(dir, "bench_test.go"), []byte(`package x
+		writeFile(t, filepath.Join(root, name, "bench_test.go"), `package x
 import "testing"
 func BenchmarkHidden(b *testing.B) {}
-`), 0644)
+`)
 	}
 
 	pkgs, err := FindPackages(root, model.Target{Kind: model.TargetAll})

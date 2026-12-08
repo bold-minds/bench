@@ -9,12 +9,6 @@ import (
 	"github.com/bold-minds/bench/internal/model"
 )
 
-var benchLine = regexp.MustCompile(
-	`^(Benchmark\S+)\s+\d+\s+([\d.]+)\s+ns/op` +
-		`(?:\s+(\d+)\s+B/op)?` +
-		`(?:\s+(\d+)\s+allocs/op)?`,
-)
-
 var pkgLine = regexp.MustCompile(`^pkg:\s+(\S+)`)
 
 // Parse extracts benchmark results from raw go test -bench output.
@@ -39,34 +33,16 @@ func Parse(output string) ([]model.PackageResults, error) {
 			continue
 		}
 
-		m := benchLine.FindStringSubmatch(line)
-		if m == nil {
+		r, ok := parseBenchLine(line)
+		if !ok {
 			continue
-		}
-
-		nsOp, err := strconv.ParseFloat(m[2], 64)
-		if err != nil {
-			continue
-		}
-
-		var bOp, allocsOp int
-		if m[3] != "" {
-			bOp, _ = strconv.Atoi(m[3])
-		}
-		if m[4] != "" {
-			allocsOp, _ = strconv.Atoi(m[4])
 		}
 
 		if _, seen := byPkg[currentPkg]; !seen {
 			order = append(order, currentPkg)
 		}
 
-		byPkg[currentPkg] = append(byPkg[currentPkg], model.BenchmarkResult{
-			Name:     m[1],
-			NsOp:     nsOp,
-			BOp:      bOp,
-			AllocsOp: allocsOp,
-		})
+		byPkg[currentPkg] = append(byPkg[currentPkg], r)
 	}
 
 	results := make([]model.PackageResults, 0, len(order))
@@ -77,4 +53,39 @@ func Parse(output string) ([]model.PackageResults, error) {
 		})
 	}
 	return results, nil
+}
+
+// parseBenchLine reads one result line of the form
+//
+//	BenchmarkName-8  <iterations>  <value> <unit>  <value> <unit> ...
+//
+// keeping ns/op, B/op and allocs/op whatever their position, so MB/s
+// (b.SetBytes) and b.ReportMetric columns in between are skipped instead
+// of hiding B/op and allocs/op. Lines without ns/op are not results.
+func parseBenchLine(line string) (model.BenchmarkResult, bool) {
+	fields := strings.Fields(line)
+	if len(fields) < 4 || !strings.HasPrefix(fields[0], "Benchmark") {
+		return model.BenchmarkResult{}, false
+	}
+	if _, err := strconv.ParseUint(fields[1], 10, 64); err != nil {
+		return model.BenchmarkResult{}, false
+	}
+
+	r := model.BenchmarkResult{Name: fields[0]}
+	haveNs := false
+	for i := 2; i+1 < len(fields); i += 2 {
+		v, err := strconv.ParseFloat(fields[i], 64)
+		if err != nil {
+			return model.BenchmarkResult{}, false
+		}
+		switch fields[i+1] {
+		case "ns/op":
+			r.NsOp, haveNs = v, true
+		case "B/op":
+			r.BOp = int(v)
+		case "allocs/op":
+			r.AllocsOp = int(v)
+		}
+	}
+	return r, haveNs
 }

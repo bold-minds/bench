@@ -36,11 +36,11 @@ type BenchmarkHistory struct {
 
 // HistoryWithDelta extends a history entry with a computed delta.
 type HistoryWithDelta struct {
-	Date       string
+	Date      string
 	NsOp      float64
-	BOp        int
-	AllocsOp   int
-	DeltaNsOp  *float64 // nil for the first entry
+	BOp       int
+	AllocsOp  int
+	DeltaNsOp *float64 // nil for the first entry
 }
 
 // Render writes markdown for the given PackageFile. If tmplPath is empty,

@@ -60,6 +60,15 @@ func mergeFile(dst *model.Config, path string) error {
 		return unmarshalErr
 	}
 
+	// history_cap: 0 means unlimited, so an explicit 0 must be told apart
+	// from a file that does not set the key.
+	var historyCap struct {
+		Value *int `yaml:"history_cap"`
+	}
+	if unmarshalErr := yaml.Unmarshal(data, &historyCap); unmarshalErr != nil {
+		return unmarshalErr
+	}
+
 	if len(overlay.BenchmarkFlags) > 0 {
 		dst.BenchmarkFlags = overlay.BenchmarkFlags
 	}
@@ -72,8 +81,8 @@ func mergeFile(dst *model.Config, path string) error {
 	if overlay.OutputFormat != "" {
 		dst.OutputFormat = overlay.OutputFormat
 	}
-	if overlay.HistoryCap > 0 {
-		dst.HistoryCap = overlay.HistoryCap
+	if historyCap.Value != nil {
+		dst.HistoryCap = *historyCap.Value
 	}
 	if len(overlay.Packages) > 0 {
 		if dst.Packages == nil {
