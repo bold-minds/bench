@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -44,7 +45,7 @@ func newInitCmd(o *opts) *cobra.Command {
 }
 
 func runInit(o *opts) error {
-	root, err := os.Getwd()
+	root, err := o.workDir()
 	if err != nil {
 		return err
 	}
@@ -52,12 +53,12 @@ func runInit(o *opts) error {
 	path := filepath.Join(root, ".bench.yaml")
 
 	if _, statErr := os.Stat(path); statErr == nil {
-		return fmt.Errorf(".bench.yaml already exists")
+		return errors.New(".bench.yaml already exists")
 	}
 
 	if o.dryRun {
-		fmt.Println("Would create .bench.yaml")
-		return nil
+		_, err = fmt.Fprintln(o.stdout, "Would create .bench.yaml")
+		return err
 	}
 
 	//nolint:gosec // config file needs to be readable by the user
@@ -65,6 +66,6 @@ func runInit(o *opts) error {
 		return writeErr
 	}
 
-	fmt.Println("Created .bench.yaml")
-	return nil
+	_, err = fmt.Fprintln(o.stdout, "Created .bench.yaml")
+	return err
 }

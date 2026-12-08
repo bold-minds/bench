@@ -30,12 +30,12 @@ func newRenderCmd(o *opts) *cobra.Command {
 }
 
 func runRender(o *opts, args []string) error {
-	root, err := os.Getwd()
+	root, err := o.workDir()
 	if err != nil {
 		return err
 	}
 
-	cfg, err := config.Load(root, o.config)
+	cfg, err := config.Load(root, resolvePath(root, o.config))
 	if err != nil {
 		return fmt.Errorf("loading config: %w", err)
 	}
@@ -48,11 +48,7 @@ func runRender(o *opts, args []string) error {
 	}
 
 	if o.dryRun {
-		fmt.Println("Would render markdown for:")
-		for _, p := range pkgs {
-			fmt.Printf("  ./%s\n", p)
-		}
-		return nil
+		return printPlan(o.stdout, "Would render markdown for:", pkgs)
 	}
 
 	for _, pkg := range pkgs {
@@ -74,7 +70,7 @@ func renderPackage(o *opts, root, pkg string, cfg *model.Config) error {
 
 	if len(pf.Benchmarks) == 0 {
 		if o.verbose {
-			fmt.Fprintf(os.Stderr, "skipping %s (no benchmark data)\n", pkg)
+			_, _ = fmt.Fprintf(o.stderr, "skipping %s (no benchmark data)\n", filepath.ToSlash(pkg))
 		}
 		return nil
 	}
@@ -82,9 +78,10 @@ func renderPackage(o *opts, root, pkg string, cfg *model.Config) error {
 	tmplPath := cfg.DefaultTemplate
 	if o.template != "" {
 		tmplPath = o.template
-	} else if pc, ok := cfg.Packages[pkg]; ok && pc.Template != "" {
+	} else if pc, ok := cfg.Packages[filepath.ToSlash(pkg)]; ok && pc.Template != "" {
 		tmplPath = pc.Template
 	}
+	tmplPath = resolvePath(root, tmplPath)
 
 	mdPath := filepath.Join(absDir, "benchmarks.md")
 
@@ -98,6 +95,6 @@ func renderPackage(o *opts, root, pkg string, cfg *model.Config) error {
 		return fmt.Errorf("writing markdown for %s: %w", pkg, err)
 	}
 
-	fmt.Printf("rendered %s/benchmarks.md\n", pkg)
-	return nil
+	_, err = fmt.Fprintf(o.stdout, "rendered %s/benchmarks.md\n", filepath.ToSlash(pkg))
+	return err
 }

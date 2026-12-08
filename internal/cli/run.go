@@ -3,7 +3,8 @@ package cli
 import (
 	"context"
 	"fmt"
-	"os"
+	"io"
+	"path/filepath"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -29,12 +30,12 @@ func newRunCmd(o *opts) *cobra.Command {
 }
 
 func runRun(o *opts, args []string) error {
-	root, err := os.Getwd()
+	root, err := o.workDir()
 	if err != nil {
 		return err
 	}
 
-	cfg, err := config.Load(root, o.config)
+	cfg, err := config.Load(root, resolvePath(root, o.config))
 	if err != nil {
 		return fmt.Errorf("loading config: %w", err)
 	}
@@ -57,18 +58,14 @@ func runRun(o *opts, args []string) error {
 	}
 
 	if o.verbose {
-		fmt.Fprintf(os.Stderr, "Found %d package(s) with benchmarks\n", len(pkgs))
+		_, _ = fmt.Fprintf(o.stderr, "Found %d package(s) with benchmarks\n", len(pkgs))
 		for _, p := range pkgs {
-			fmt.Fprintf(os.Stderr, "  %s\n", p)
+			_, _ = fmt.Fprintf(o.stderr, "  %s\n", p)
 		}
 	}
 
 	if o.dryRun {
-		fmt.Println("Would run benchmarks in:")
-		for _, p := range pkgs {
-			fmt.Printf("  ./%s\n", p)
-		}
-		return nil
+		return printPlan(o.stdout, "Would run benchmarks in:", pkgs)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
@@ -80,9 +77,23 @@ func runRun(o *opts, args []string) error {
 	}
 
 	if outputFmt == "raw" {
-		_, err = os.Stdout.WriteString(rawOutput)
+		_, err = io.WriteString(o.stdout, rawOutput)
 		return err
 	}
 
-	return FormatResults(os.Stdout, results, outputFmt)
+	return FormatResults(o.stdout, results, outputFmt)
+}
+
+// printPlan writes a --dry-run header followed by one "./<pkg>" line per
+// package.
+func printPlan(w io.Writer, header string, pkgs []string) error {
+	if _, err := fmt.Fprintln(w, header); err != nil {
+		return err
+	}
+	for _, p := range pkgs {
+		if _, err := fmt.Fprintf(w, "  ./%s\n", filepath.ToSlash(p)); err != nil {
+			return err
+		}
+	}
+	return nil
 }

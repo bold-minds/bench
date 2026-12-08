@@ -32,12 +32,12 @@ func newSyncCmd(o *opts) *cobra.Command {
 }
 
 func runSync(o *opts, args []string) error {
-	root, err := os.Getwd()
+	root, err := o.workDir()
 	if err != nil {
 		return err
 	}
 
-	cfg, err := config.Load(root, o.config)
+	cfg, err := config.Load(root, resolvePath(root, o.config))
 	if err != nil {
 		return fmt.Errorf("loading config: %w", err)
 	}
@@ -55,15 +55,11 @@ func runSync(o *opts, args []string) error {
 	}
 
 	if o.verbose {
-		fmt.Fprintf(os.Stderr, "Found %d package(s) with benchmarks\n", len(pkgs))
+		_, _ = fmt.Fprintf(o.stderr, "Found %d package(s) with benchmarks\n", len(pkgs))
 	}
 
 	if o.dryRun {
-		fmt.Println("Would sync benchmarks in:")
-		for _, p := range pkgs {
-			fmt.Printf("  ./%s\n", p)
-		}
-		return nil
+		return printPlan(o.stdout, "Would sync benchmarks in:", pkgs)
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
@@ -80,11 +76,11 @@ func runSync(o *opts, args []string) error {
 	for _, pkgResult := range results {
 		pkgDir := findPkgDir(modPath, pkgs, pkgResult.PackagePath)
 		if pkgDir == "" {
-			fmt.Fprintf(os.Stderr, "warning: could not determine directory for %s, skipping\n", pkgResult.PackagePath)
+			_, _ = fmt.Fprintf(o.stderr, "warning: could not determine directory for %s, skipping\n", pkgResult.PackagePath)
 			continue
 		}
 
-		if syncErr := syncPackage(root, pkgDir, pkgResult, cfg, date); syncErr != nil {
+		if syncErr := syncPackage(o, root, pkgDir, pkgResult, cfg, date); syncErr != nil {
 			return syncErr
 		}
 	}
@@ -92,7 +88,7 @@ func runSync(o *opts, args []string) error {
 	return nil
 }
 
-func syncPackage(root, pkgDir string, pkgResult model.PackageResults, cfg *model.Config, date string) error {
+func syncPackage(o *opts, root, pkgDir string, pkgResult model.PackageResults, cfg *model.Config, date string) error {
 	absDir := filepath.Join(root, pkgDir)
 
 	pf, err := datafile.Read(absDir)
@@ -111,9 +107,10 @@ func syncPackage(root, pkgDir string, pkgResult model.PackageResults, cfg *model
 	}
 
 	tmplPath := cfg.DefaultTemplate
-	if pc, ok := cfg.Packages[pkgDir]; ok && pc.Template != "" {
+	if pc, ok := cfg.Packages[filepath.ToSlash(pkgDir)]; ok && pc.Template != "" {
 		tmplPath = pc.Template
 	}
+	tmplPath = resolvePath(root, tmplPath)
 
 	mdPath := filepath.Join(absDir, "benchmarks.md")
 
@@ -127,8 +124,8 @@ func syncPackage(root, pkgDir string, pkgResult model.PackageResults, cfg *model
 		return fmt.Errorf("writing markdown for %s: %w", pkgDir, err)
 	}
 
-	fmt.Printf("synced %s (%d benchmarks)\n", pkgDir, len(pkgResult.Results))
-	return nil
+	_, err = fmt.Fprintf(o.stdout, "synced %s (%d benchmarks)\n", filepath.ToSlash(pkgDir), len(pkgResult.Results))
+	return err
 }
 
 // findPkgDir matches a full package path back to a relative directory.
@@ -136,16 +133,15 @@ func syncPackage(root, pkgDir string, pkgResult model.PackageResults, cfg *model
 // but we need the relative dir (internal/foo).
 func findPkgDir(modPath string, relPkgs []string, fullPkgPath string) string {
 	// Strip module path prefix to get relative path
-	if modPath != "" && strings.HasPrefix(fullPkgPath, modPath) {
-		rel := fullPkgPath[len(modPath):]
-		if len(rel) > 0 && rel[0] == '/' {
-			rel = rel[1:]
-		}
+	// (only at a path boundary: module example.com/m does not contain
+	// package example.com/mx).
+	if modPath != "" && (fullPkgPath == modPath || strings.HasPrefix(fullPkgPath, modPath+"/")) {
+		rel := strings.TrimPrefix(fullPkgPath[len(modPath):], "/")
 		if rel == "" {
 			rel = "."
 		}
 		for _, p := range relPkgs {
-			if p == rel {
+			if filepath.ToSlash(p) == rel {
 				return p
 			}
 		}
@@ -159,7 +155,7 @@ func findPkgDir(modPath string, relPkgs []string, fullPkgPath string) string {
 			}
 			continue
 		}
-		if p != "" && strings.HasSuffix(fullPkgPath, "/"+p) {
+		if p != "" && strings.HasSuffix(fullPkgPath, "/"+filepath.ToSlash(p)) {
 			return p
 		}
 	}
